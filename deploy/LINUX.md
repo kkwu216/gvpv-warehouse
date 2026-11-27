@@ -4,20 +4,11 @@
 - **App root:** `/var/www/gvpv-warehouse-v2`
 - **PM2:** `gvpv-warehouse-v2` on port **3001**
 - **GitHub:** https://github.com/kkwu216/gvpv-warehouse
-- **Public URL (after DNS):** https://gvpv.goodview.beer
+- **Public URL:** https://gvpv.goodview.beer (Let's Encrypt; auto-renew via certbot timer)
 
-## DNS (required for public access)
+## DNS
 
-Add **A** record at Aliyun DNS for `goodview.beer`: host **`gvpv`** → **`47.84.122.148`**.
-
-Then on the server:
-
-```bash
-apt-get install -y certbot python3-certbot-nginx
-certbot --nginx -d gvpv.goodview.beer
-```
-
-HTTPS is required for browser login (`secure` session cookies in production).
+**A** record: `gvpv.goodview.beer` → `47.84.122.148` (configured).
 
 ## One-time server setup
 
