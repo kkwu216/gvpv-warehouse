@@ -1,19 +1,9 @@
 "use client";
 
 import type { Movement } from "@/lib/inventory";
+import { formatDt } from "@/lib/labels";
+import Link from "next/link";
 import { useLocale } from "./LocaleProvider";
-
-function formatDt(iso: string, locale: string) {
-  const tag = locale === "zh" ? "zh-TW" : locale === "vi" ? "vi-VN" : "en-US";
-  return new Date(iso).toLocaleString(tag, {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-}
 
 export function MovementRow({ m }: { m: Movement }) {
   const { t, locale } = useLocale();
@@ -33,6 +23,11 @@ export function MovementRow({ m }: { m: Movement }) {
         <p className="text-sm text-slate-500">
           {t("plateLabel")}：{m.truck_plate}
         </p>
+        {m.dr_number && m.request_id ? (
+          <Link href={`/requests/${m.request_id}`} className="text-sm font-medium text-sky-700">
+            {m.dr_number}
+          </Link>
+        ) : null}
       </div>
     </li>
   );

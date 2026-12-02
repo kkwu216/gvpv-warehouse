@@ -1,10 +1,12 @@
 # GVPV Mold Warehouse (gvpv-app)
 
-Mobile-first web app for Vietnam outsourced mold warehouse inbound/outbound records, live inventory, and history.
+Mobile-first web app for Vietnam outsourced mold warehouse delivery requests, live inventory, and history.
+
+Main warehouse staff create a delivery request (DR). The external warehouse checks the goods, records a discrepancy or confirms a match, and only then posts inventory. An unresolved discrepancy cannot be completed. The DR can be reprinted as a paper inbound/outbound slip for both parties to sign; the digital record does not replace that paper copy. There is no extra electronic approval step.
 
 - **Stack:** Next.js 15 (App Router), Tailwind 4, PostgreSQL (`cursor-app.json`)
 - **Locales:** Traditional Chinese (`zh`), Vietnamese (`vi`), English (`en`)
-- **Auth:** App username/password (not Cursor); roles `warehouse` | `viewer`
+- **Auth:** App username/password (not Cursor); roles `admin` | `main` | `external` | `viewer`
 
 ## Local development
 
@@ -22,8 +24,12 @@ Without `DATABASE_URL`, the app uses in-memory PGlite and applies `migrations/*.
 
 | User | Password | Role |
 |------|----------|------|
-| `warehouse` | `gvpv-warehouse-2026` | In/out + view |
-| `supervisor` | `gvpv-super-2026` | View only |
+| `admin` | `gvpv-admin-2026` | Create accounts, view, print |
+| `main` | `gvpv-main-2026` | Create DR, print, record a resolution |
+| `warehouse` | `gvpv-warehouse-2026` | External warehouse: check goods and post |
+| `supervisor` | `gvpv-super-2026` | View and export only |
+
+`warehouse` is remapped from the old floor-registration role to `external`. API checks use the role stored in the database, so a role change applies without waiting for the session to expire. Deactivated accounts cannot sign in.
 
 ## Production / Cursor Apps
 
@@ -36,7 +42,7 @@ Without `DATABASE_URL`, the app uses in-memory PGlite and applies `migrations/*.
 ## Project layout
 
 ```
-migrations/          SQL schema (001 movements, 002 users)
+migrations/          SQL schema (001 movements, 002 users, 003 delivery requests)
 scripts/migrate.mjs  Production migration runner
 src/app/             Pages + route handlers
 src/components/      UI

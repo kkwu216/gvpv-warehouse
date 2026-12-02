@@ -1,5 +1,6 @@
 "use client";
 
+import { roleLabel } from "@/lib/labels";
 import { useEffect } from "react";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useLocale } from "./LocaleProvider";
@@ -17,7 +18,7 @@ export function AppHeader() {
   }
 
   return (
-    <header className="mb-4 flex items-start justify-between gap-3">
+    <header className="app-chrome mb-4 flex items-start justify-between gap-3">
       <div>
         <p className="text-sm font-medium text-sky-700">{t("appName")}</p>
         <p className="text-xs text-slate-500">{t("appSubtitle")}</p>
@@ -27,8 +28,7 @@ export function AppHeader() {
         {session ? (
           <div className="flex items-center gap-2 text-xs text-slate-600">
             <span>
-              {session.username} (
-              {session.role === "warehouse" ? t("roleWarehouse") : t("roleViewer")})
+              {session.username} ({roleLabel(session.role, t)})
             </span>
             <button
               type="button"

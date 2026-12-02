@@ -7,6 +7,7 @@ import {
   isLocale,
   t as translate,
 } from "@/i18n/messages";
+import type { Role } from "@/lib/roles";
 import {
   createContext,
   useCallback,
@@ -17,7 +18,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 
-type Session = { username: string; role: "warehouse" | "viewer" } | null;
+type Session = { username: string; role: Role } | null;
 
 type Ctx = {
   locale: Locale;

@@ -1,12 +1,12 @@
-import { getSessionFromRequest } from "@/lib/auth";
+import { getActor } from "@/lib/actor";
 
 export async function GET(request: Request) {
-  const session = await getSessionFromRequest(request);
-  if (!session) {
+  const actor = await getActor(request);
+  if (!actor) {
     return Response.json({ error: "ERR_UNAUTHORIZED" }, { status: 401 });
   }
   return Response.json(
-    { username: session.username, role: session.role },
+    { username: actor.username, role: actor.role },
     { headers: { "cache-control": "private, no-store" } },
   );
 }

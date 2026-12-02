@@ -1,4 +1,4 @@
-import type { InventoryErrorCode } from "./errors";
+import { asId, asIdOrNull, asIso, asText } from "./coerce";
 import { sql } from "./db";
 
 export type Movement = {
@@ -8,6 +8,8 @@ export type Movement = {
   occurred_at: string;
   truck_plate: string;
   created_at: string;
+  request_id: number | null;
+  dr_number: string | null;
 };
 
 export type MoldStatus = {
@@ -15,6 +17,33 @@ export type MoldStatus = {
   direction: "in" | "out";
   occurred_at: string;
 };
+
+const MOVEMENT_SELECT = `
+  select m.id,
+         m.mold_number,
+         m.direction,
+         m.occurred_at,
+         m.truck_plate,
+         m.created_at,
+         m.request_id,
+         r.dr_number
+  from movements m
+  left join delivery_requests r on r.id = m.request_id
+`;
+
+function mapMovement(row: Record<string, unknown>): Movement {
+  const direction = row.direction === "out" ? "out" : "in";
+  return {
+    id: asId(row.id),
+    mold_number: asText(row.mold_number),
+    direction,
+    occurred_at: asIso(row.occurred_at),
+    truck_plate: asText(row.truck_plate),
+    created_at: asIso(row.created_at),
+    request_id: asIdOrNull(row.request_id),
+    dr_number: row.dr_number == null ? null : asText(row.dr_number),
+  };
+}
 
 /** Latest movement per mold (determines in-warehouse state). */
 export async function getLatestByMold(): Promise<Map<string, MoldStatus>> {
@@ -42,21 +71,14 @@ export async function getInStockCount(): Promise<number> {
   return count;
 }
 
-export async function isInStock(moldNumber: string): Promise<boolean> {
-  const key = moldNumber.trim().toUpperCase();
-  const latest = await getLatestByMold();
-  const row = latest.get(key);
-  return row?.direction === "in";
-}
-
 export async function getRecentMovements(limit = 20): Promise<Movement[]> {
-  return sql<Movement>(
-    `select id, mold_number, direction, occurred_at, truck_plate, created_at
-     from movements
-     order by occurred_at desc, id desc
+  const rows = await sql(
+    `${MOVEMENT_SELECT}
+     order by m.occurred_at desc, m.id desc
      limit $1`,
     [limit],
   );
+  return rows.map((row) => mapMovement(row));
 }
 
 export type MovementFilters = {
@@ -65,6 +87,7 @@ export type MovementFilters = {
   from?: string;
   to?: string;
   limit?: number;
+  forExport?: boolean;
 };
 
 export async function listMovements(filters: MovementFilters): Promise<Movement[]> {
@@ -73,61 +96,33 @@ export async function listMovements(filters: MovementFilters): Promise<Movement[
   let i = 1;
 
   if (filters.direction === "in" || filters.direction === "out") {
-    conditions.push(`direction = $${i++}`);
+    conditions.push(`m.direction = $${i++}`);
     params.push(filters.direction);
   }
   if (filters.mold?.trim()) {
-    conditions.push(`upper(mold_number) like $${i++}`);
+    conditions.push(`upper(m.mold_number) like $${i++}`);
     params.push(`%${filters.mold.trim().toUpperCase()}%`);
   }
   if (filters.from) {
-    conditions.push(`occurred_at >= $${i++}::timestamptz`);
+    conditions.push(`m.occurred_at >= $${i++}::timestamptz`);
     params.push(filters.from);
   }
   if (filters.to) {
-    conditions.push(`occurred_at <= $${i++}::timestamptz`);
+    conditions.push(`m.occurred_at <= $${i++}::timestamptz`);
     params.push(filters.to);
   }
 
   const where = conditions.length ? `where ${conditions.join(" and ")}` : "";
-  const limit = Math.min(filters.limit ?? 100, 500);
+  const hardCap = filters.forExport ? 5000 : 500;
+  const limit = Math.min(filters.limit ?? 100, hardCap);
   params.push(limit);
 
-  return sql<Movement>(
-    `select id, mold_number, direction, occurred_at, truck_plate, created_at
-     from movements
+  const rows = await sql(
+    `${MOVEMENT_SELECT}
      ${where}
-     order by occurred_at desc, id desc
+     order by m.occurred_at desc, m.id desc
      limit $${i}`,
     params,
   );
-}
-
-export async function registerMovement(input: {
-  mold_number: string;
-  direction: "in" | "out";
-  occurred_at: string;
-  truck_plate: string;
-}): Promise<{ ok: true; id: number } | { ok: false; error: InventoryErrorCode }> {
-  const mold = input.mold_number.trim();
-  const plate = input.truck_plate.trim();
-  if (!mold) return { ok: false, error: "ERR_MOLD_REQUIRED" };
-  if (!plate) return { ok: false, error: "ERR_PLATE_REQUIRED" };
-  if (!input.occurred_at) return { ok: false, error: "ERR_DATETIME_REQUIRED" };
-
-  const inStock = await isInStock(mold);
-  if (input.direction === "in" && inStock) {
-    return { ok: false, error: "ERR_ALREADY_IN_STOCK" };
-  }
-  if (input.direction === "out" && !inStock) {
-    return { ok: false, error: "ERR_NOT_IN_STOCK" };
-  }
-
-  const rows = await sql<{ id: number }>(
-    `insert into movements (mold_number, direction, occurred_at, truck_plate)
-     values ($1, $2, $3::timestamptz, $4)
-     returning id`,
-    [mold.toUpperCase(), input.direction, input.occurred_at, plate],
-  );
-  return { ok: true, id: rows[0]!.id };
+  return rows.map((row) => mapMovement(row));
 }

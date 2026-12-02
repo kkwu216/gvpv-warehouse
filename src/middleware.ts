@@ -33,13 +33,6 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  if (
-    session?.role === "viewer" &&
-    (pathname === "/inbound" || pathname === "/outbound")
-  ) {
-    return NextResponse.redirect(new URL("/", request.url));
-  }
-
   const response = NextResponse.next();
   const lang = request.cookies.get(LOCALE_COOKIE)?.value;
   if (!lang || !isLocale(lang)) {

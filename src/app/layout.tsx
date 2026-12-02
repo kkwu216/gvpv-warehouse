@@ -28,7 +28,7 @@ export default async function RootLayout({
   return (
     <html lang={locale === "zh" ? "zh-Hant" : locale}>
       <body className="min-h-dvh antialiased">
-        <div className="mx-auto min-h-dvh max-w-lg px-4 pb-24 pt-6">
+        <div className="app-frame mx-auto min-h-dvh max-w-lg px-4 pb-24 pt-6">
           <AppShell initialLocale={locale}>{children}</AppShell>
         </div>
       </body>

@@ -10,3 +10,24 @@ body {
   color: var(--foreground);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
 }
+
+@media print {
+  body {
+    background: white;
+  }
+
+  .app-chrome,
+  .no-print {
+    display: none !important;
+  }
+
+  .app-frame {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  .print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+  }
+}

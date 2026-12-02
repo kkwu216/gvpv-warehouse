@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
+import { isRole, type Role } from "./roles";
 
 export const SESSION_COOKIE = "gvpv_session";
 const SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 14;
@@ -6,7 +7,7 @@ const SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 14;
 export type SessionPayload = {
   uid: number;
   username: string;
-  role: "warehouse" | "viewer";
+  role: Role;
 };
 
 function sessionSecret(): Uint8Array | null {
@@ -37,11 +38,7 @@ export async function verifySession(token: string): Promise<SessionPayload | nul
     const username = payload.sub;
     const uid = Number(payload.jti);
     const role = payload.role;
-    if (
-      typeof username !== "string" ||
-      !Number.isFinite(uid) ||
-      (role !== "warehouse" && role !== "viewer")
-    ) {
+    if (typeof username !== "string" || !Number.isFinite(uid) || !isRole(role)) {
       return null;
     }
     return { username, uid, role };

@@ -1,5 +1,5 @@
-import { MovementForm } from "@/components/MovementForm";
+import { redirect } from "next/navigation";
 
 export default function OutboundPage() {
-  return <MovementForm direction="out" />;
+  redirect("/requests");
 }

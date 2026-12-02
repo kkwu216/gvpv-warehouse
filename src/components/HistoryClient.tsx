@@ -6,7 +6,7 @@ import { MovementRow } from "./MovementRow";
 import { useLocale } from "./LocaleProvider";
 
 export function HistoryClient() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [direction, setDirection] = useState<"" | "in" | "out">("");
   const [mold, setMold] = useState("");
   const [from, setFrom] = useState("");
@@ -23,7 +23,8 @@ export function HistoryClient() {
     if (to) params.set("to", new Date(to).toISOString());
     params.set("limit", "200");
     const res = await fetch(`/api/movements?${params}`);
-    setRows((await res.json()) as Movement[]);
+    const data = (await res.json()) as Movement[] | { error?: string };
+    setRows(Array.isArray(data) ? data : []);
     setLoading(false);
   }, [direction, mold, from, to]);
 
@@ -76,13 +77,31 @@ export function HistoryClient() {
             />
           </label>
         </div>
-        <button
-          type="button"
-          onClick={() => void load()}
-          className="min-h-12 w-full rounded-xl bg-slate-800 font-medium text-white"
-        >
-          {t("searchAgain")}
-        </button>
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="min-h-12 rounded-xl bg-slate-800 font-medium text-white"
+          >
+            {t("searchAgain")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const params = new URLSearchParams();
+              if (direction) params.set("direction", direction);
+              if (mold.trim()) params.set("mold", mold.trim());
+              if (from) params.set("from", new Date(from).toISOString());
+              if (to) params.set("to", new Date(to).toISOString());
+              params.set("format", "csv");
+              params.set("lang", locale);
+              window.location.href = `/api/movements?${params}`;
+            }}
+            className="min-h-12 rounded-xl border border-slate-300 bg-white font-medium text-slate-800"
+          >
+            {t("exportCsv")}
+          </button>
+        </div>
       </div>
       {loading ? (
         <p className="text-center text-slate-500">{t("loading")}</p>
