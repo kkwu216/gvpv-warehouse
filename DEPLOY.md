@@ -9,6 +9,10 @@
 ## Configure secrets (before or at publish)
 
 - [ ] **`GVPV_AUTH_SECRET`** — bind via Cursor Apps; use a 32+ character random value (openssl rand -hex 32)
+- [ ] (Optional) **Google Sheets backup** — import `docs/sheets-backup/gvpv-warehouse-backup-template.xlsx`, share with the service account as Editor, then set:
+  - `GOOGLE_SHEETS_SPREADSHEET_ID`
+  - `GOOGLE_SERVICE_ACCOUNT_EMAIL`
+  - `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` (PEM with `\n` newlines)
 
 Postgres `DATABASE_URL` is provisioned automatically when `cursor-app.json` declares `"database": "postgres"`.
 

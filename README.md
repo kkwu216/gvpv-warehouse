@@ -7,6 +7,7 @@ Main warehouse staff create a delivery request (DR). The external warehouse chec
 - **Stack:** Next.js 15 (App Router), Tailwind 4, PostgreSQL (`cursor-app.json`)
 - **Locales:** Traditional Chinese (`zh`), Vietnamese (`vi`), English (`en`)
 - **Auth:** App username/password (not Cursor); roles `admin` | `main` | `external` | `viewer`
+- **Optional backup:** Google Sheets sync for DRs / lines / events / movements (service account; see `.env.example`)
 
 ## Local development
 

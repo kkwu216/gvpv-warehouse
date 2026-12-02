@@ -1,6 +1,7 @@
 import { asId, asIso, asIsoOrNull, asText } from "./coerce";
 import { sql, withTransaction, type QueryFn } from "./db";
 import { AppError } from "./errors";
+import { scheduleSheetsBackup } from "./sheets-backup";
 
 export type Direction = "in" | "out";
 export type DrStatus = "pending" | "discrepancy" | "completed";
@@ -167,7 +168,7 @@ export async function createRequest(input: {
   const molds = normalizeMolds(input.molds);
   const note = clip(input.transportNote, 500);
 
-  return withTransaction(async (query) => {
+  const created = await withTransaction(async (query) => {
     await lockMolds(query, molds);
     assertStock(direction, molds, await stockDirections(query, molds));
     await assertNoOpenConflict(query, molds);
@@ -194,6 +195,8 @@ export async function createRequest(input: {
     );
     return { id, drNumber };
   });
+  scheduleSheetsBackup(created.id);
+  return created;
 }
 
 export async function recordDiscrepancy(
@@ -218,6 +221,7 @@ export async function recordDiscrepancy(
       [requestId, actorId, text],
     );
   });
+  scheduleSheetsBackup(requestId);
 }
 
 export async function resolveDiscrepancy(
@@ -242,6 +246,7 @@ export async function resolveDiscrepancy(
       [requestId, actorId, text],
     );
   });
+  scheduleSheetsBackup(requestId);
 }
 
 export async function completeRequest(
@@ -302,6 +307,7 @@ export async function completeRequest(
       [requestId, actorId, signatory],
     );
   });
+  scheduleSheetsBackup(requestId);
 }
 
 export async function recordPrint(actorId: number, requestId: number): Promise<void> {
@@ -314,6 +320,7 @@ export async function recordPrint(actorId: number, requestId: number): Promise<v
      values ($1, $2, 'printed', '')`,
     [requestId, actorId],
   );
+  scheduleSheetsBackup(requestId);
 }
 
 export async function countByStatus(status: DrStatus): Promise<number> {
