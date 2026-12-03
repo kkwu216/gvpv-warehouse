@@ -1,8 +1,10 @@
 "use client";
 
 import { errorText } from "@/lib/error-text";
+import type { InStockMold } from "@/lib/inventory";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { BarcodeScanner } from "./BarcodeScanner";
 import { useLocale } from "./LocaleProvider";
 
 export function RequestForm() {
@@ -14,6 +16,28 @@ export function RequestForm() {
   const [transportNote, setTransportNote] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [stock, setStock] = useState<InStockMold[]>([]);
+  const [picker, setPicker] = useState<number | null>(null);
+  const [scanning, setScanning] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (direction !== "out") {
+      setPicker(null);
+      return;
+    }
+    let cancelled = false;
+    void fetch("/api/inventory")
+      .then(async (res) => {
+        const data = (await res.json()) as InStockMold[] | { error?: string };
+        if (!cancelled && Array.isArray(data)) setStock(data);
+      })
+      .catch(() => {
+        if (!cancelled) setStock([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [direction]);
 
   function updateMold(index: number, value: string) {
     setMolds((current) => current.map((mold, i) => (i === index ? value : mold)));
@@ -69,27 +93,99 @@ export function RequestForm() {
       </label>
       <div className="flex flex-col gap-3">
         <span className="text-sm font-medium text-slate-700">{t("moldNumber")}</span>
-        {molds.map((mold, index) => (
-          <div key={index} className="flex gap-2">
-            <input
-              required
-              value={mold}
-              onChange={(e) => updateMold(index, e.target.value)}
-              className="min-h-14 min-w-0 flex-1 rounded-xl border border-slate-300 px-4 text-lg uppercase"
-              placeholder={t("moldPlaceholder")}
-              autoComplete="off"
-            />
-            {molds.length > 1 ? (
-              <button
-                type="button"
-                onClick={() => setMolds((current) => current.filter((_, i) => i !== index))}
-                className="min-h-14 rounded-xl border border-slate-300 px-3 text-sm font-medium text-slate-700"
-              >
-                {t("removeLine")}
-              </button>
-            ) : null}
-          </div>
-        ))}
+        {molds.map((mold, index) => {
+          const query = mold.trim().toUpperCase();
+          const taken = new Set(
+            molds
+              .filter((_, i) => i !== index)
+              .map((value) => value.trim().toUpperCase())
+              .filter(Boolean),
+          );
+          const matches =
+            direction === "out"
+              ? stock.filter((item) => {
+                  const name = item.mold_number.toUpperCase();
+                  if (taken.has(name)) return false;
+                  return query === "" || name.includes(query);
+                })
+              : [];
+          return (
+            <div key={index} className="flex flex-col gap-2">
+              <div className="flex gap-2">
+                <input
+                  required
+                  value={mold}
+                  onChange={(e) => {
+                    updateMold(index, e.target.value);
+                    if (direction === "out") setPicker(index);
+                  }}
+                  onFocus={() => {
+                    if (direction === "out") setPicker(index);
+                  }}
+                  className="min-h-14 min-w-0 flex-1 rounded-xl border border-slate-300 px-4 text-lg uppercase"
+                  placeholder={t("moldPlaceholder")}
+                  autoComplete="off"
+                />
+                {direction === "out" ? (
+                  <button
+                    type="button"
+                    onClick={() => setPicker((current) => (current === index ? null : index))}
+                    className="min-h-14 min-w-14 rounded-xl border border-sky-600 px-3 text-sm font-medium text-sky-700"
+                  >
+                    {t("chooseInStock")}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (direction !== "in") {
+                        setError(t("ERR_INVALID_DIRECTION"));
+                        return;
+                      }
+                      setScanning(index);
+                    }}
+                    className="min-h-14 min-w-14 rounded-xl border border-sky-600 px-3 text-sm font-medium text-sky-700"
+                  >
+                    {t("scanBarcode")}
+                  </button>
+                )}
+                {molds.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => setMolds((current) => current.filter((_, i) => i !== index))}
+                    className="min-h-14 rounded-xl border border-slate-300 px-3 text-sm font-medium text-slate-700"
+                  >
+                    {t("removeLine")}
+                  </button>
+                ) : null}
+              </div>
+              {direction === "out" && picker === index ? (
+                <ul className="max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white">
+                  {matches.length === 0 ? (
+                    <li className="px-4 py-3 text-sm text-slate-500">{t("noMoldMatch")}</li>
+                  ) : (
+                    matches.map((item) => (
+                      <li key={item.mold_number}>
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            updateMold(index, item.mold_number);
+                            setPicker(null);
+                          }}
+                          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-sky-50"
+                        >
+                          <span className="font-semibold tracking-wide text-slate-900">{item.mold_number}</span>
+                          <span className="text-sm text-slate-500">{item.dr_number ?? ""}</span>
+                        </button>
+                      </li>
+                    ))
+                  )}
+                </ul>
+              ) : null}
+            </div>
+          );
+        })}
         <button
           type="button"
           onClick={() => setMolds((current) => [...current, ""])}
@@ -129,6 +225,15 @@ export function RequestForm() {
       >
         {saving ? t("saving") : t("createRequest")}
       </button>
+      {scanning !== null ? (
+        <BarcodeScanner
+          onClose={() => setScanning(null)}
+          onResult={(text) => {
+            updateMold(scanning, text.toUpperCase());
+            setScanning(null);
+          }}
+        />
+      ) : null}
     </form>
   );
 }
