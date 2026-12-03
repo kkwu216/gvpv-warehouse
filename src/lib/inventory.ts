@@ -71,6 +71,41 @@ export async function getInStockCount(): Promise<number> {
   return count;
 }
 
+export type InStockMold = {
+  mold_number: string;
+  occurred_at: string;
+  request_id: number | null;
+  dr_number: string | null;
+};
+
+/** Molds whose latest movement is inbound, with the DR that put them in stock. */
+export async function listInStockMolds(): Promise<InStockMold[]> {
+  const rows = await sql(`
+    select s.mold_number,
+           s.occurred_at,
+           s.request_id,
+           r.dr_number
+    from (
+      select distinct on (upper(mold_number))
+        mold_number,
+        direction,
+        occurred_at,
+        request_id
+      from movements
+      order by upper(mold_number), occurred_at desc, id desc
+    ) s
+    left join delivery_requests r on r.id = s.request_id
+    where s.direction = 'in'
+    order by upper(s.mold_number)
+  `);
+  return rows.map((row) => ({
+    mold_number: asText(row.mold_number),
+    occurred_at: asIso(row.occurred_at),
+    request_id: asIdOrNull(row.request_id),
+    dr_number: row.dr_number == null ? null : asText(row.dr_number),
+  }));
+}
+
 export async function getRecentMovements(limit = 20): Promise<Movement[]> {
   const rows = await sql(
     `${MOVEMENT_SELECT}

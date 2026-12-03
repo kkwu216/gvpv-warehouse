@@ -49,11 +49,14 @@ export function HomeDashboard({
         </Link>
       ) : null}
 
-      <section className="rounded-2xl bg-sky-600 px-6 py-8 text-center text-white shadow-lg">
+      <Link
+        href="/inventory"
+        className="block rounded-2xl bg-sky-600 px-6 py-8 text-center text-white shadow-lg"
+      >
         <p className="text-sm font-medium text-sky-100">{t("inStockCount")}</p>
         <p className="mt-2 text-6xl font-bold tabular-nums">{inStock}</p>
         <p className="mt-2 text-sm text-sky-100">{t("stockRuleHint")}</p>
-      </section>
+      </Link>
 
       <section>
         <h2 className="mb-3 text-lg font-semibold text-slate-800">{t("recentActivity")}</h2>
