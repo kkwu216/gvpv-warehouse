@@ -45,7 +45,11 @@ const dict = {
   moldPlaceholder: { zh: "例如 M-1024", vi: "VD: M-1024", en: "e.g. M-1024" },
   scanBarcode: { zh: "掃描條碼", vi: "Quét mã", en: "Scan" },
   chooseInStock: { zh: "選擇在倉模具", vi: "Chọn khuôn trong kho", en: "Choose mold" },
-  scanPrompt: { zh: "將條碼對準鏡頭", vi: "Đưa mã vạch vào khung hình", en: "Point the camera at the barcode" },
+  scanPrompt: {
+    zh: "將條碼對準框內",
+    vi: "Đưa mã vạch vào khung",
+    en: "Align the barcode inside the frame",
+  },
   scanFailed: { zh: "無法開啟相機", vi: "Không mở được camera", en: "Could not open the camera" },
   closeScan: { zh: "關閉", vi: "Đóng", en: "Close" },
   noMoldMatch: { zh: "沒有符合的在倉模具", vi: "Không có khuôn phù hợp", en: "No matching molds in warehouse" },
