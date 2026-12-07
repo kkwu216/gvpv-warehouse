@@ -78,9 +78,37 @@ export type InStockMold = {
   dr_number: string | null;
 };
 
+export type InStockFilters = {
+  mold?: string;
+  from?: string;
+  to?: string;
+  limit?: number;
+};
+
 /** Molds whose latest movement is inbound, with the DR that put them in stock. */
-export async function listInStockMolds(): Promise<InStockMold[]> {
-  const rows = await sql(`
+export async function listInStockMolds(filters: InStockFilters = {}): Promise<InStockMold[]> {
+  const conditions = ["s.direction = 'in'"];
+  const params: unknown[] = [];
+  let i = 1;
+
+  if (filters.mold?.trim()) {
+    conditions.push(`upper(s.mold_number) like $${i++}`);
+    params.push(`%${filters.mold.trim().toUpperCase()}%`);
+  }
+  if (filters.from) {
+    conditions.push(`s.occurred_at >= $${i++}::timestamptz`);
+    params.push(filters.from);
+  }
+  if (filters.to) {
+    conditions.push(`s.occurred_at <= $${i++}::timestamptz`);
+    params.push(filters.to);
+  }
+
+  const limitSql = filters.limit ? `limit $${i}` : "";
+  if (filters.limit) params.push(filters.limit);
+
+  const rows = await sql(
+    `
     select s.mold_number,
            s.occurred_at,
            s.request_id,
@@ -95,9 +123,12 @@ export async function listInStockMolds(): Promise<InStockMold[]> {
       order by upper(mold_number), occurred_at desc, id desc
     ) s
     left join delivery_requests r on r.id = s.request_id
-    where s.direction = 'in'
+    where ${conditions.join(" and ")}
     order by upper(s.mold_number)
-  `);
+    ${limitSql}
+  `,
+    params,
+  );
   return rows.map((row) => ({
     mold_number: asText(row.mold_number),
     occurred_at: asIso(row.occurred_at),

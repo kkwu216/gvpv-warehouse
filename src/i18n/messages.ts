@@ -20,11 +20,7 @@ const dict = {
   liveInventory: { zh: "即時庫存", vi: "Tồn kho", en: "Live inventory" },
   inStockCount: { zh: "目前在倉套數", vi: "Số khuôn trong kho", en: "Molds in warehouse" },
   stockListTitle: { zh: "在倉模具", vi: "Khuôn trong kho", en: "Molds in warehouse" },
-  downloadMoldList: {
-    zh: "下載模號與單號",
-    vi: "Tải mã khuôn và số phiếu",
-    en: "Download molds and DR numbers",
-  },
+  movedInAt: { zh: "入倉日期", vi: "Ngày nhập kho", en: "Date of move in" },
   noMoldsInStock: { zh: "目前沒有在倉模具", vi: "Không có khuôn trong kho", en: "No molds in warehouse" },
   stockRuleHint: {
     zh: "以模號最新一筆異動判斷在倉狀態。庫存只在申請完成後入帳。",
