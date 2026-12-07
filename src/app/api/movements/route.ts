@@ -1,6 +1,7 @@
 import { isLocale, t, type Locale } from "@/i18n/messages";
 import { isActor, requireApiActor } from "@/lib/actor";
 import { listMovements, type Movement, type MovementFilters } from "@/lib/inventory";
+import { formatVietnamDt } from "@/lib/labels";
 
 function filtersFrom(url: URL, forExport: boolean): MovementFilters {
   const direction = url.searchParams.get("direction") ?? "";
@@ -36,7 +37,7 @@ function toCsv(rows: Movement[], locale: Locale): string {
       row.dr_number ?? "",
       row.mold_number,
       row.direction === "in" ? t("movementIn", locale) : t("movementOut", locale),
-      row.occurred_at,
+      formatVietnamDt(row.occurred_at),
       row.truck_plate,
     ]
       .map(csvCell)

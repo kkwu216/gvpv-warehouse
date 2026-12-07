@@ -13,6 +13,19 @@ export function formatDt(iso: string, locale: string) {
   });
 }
 
+/** Vietnam local time for Excel, so the file does not shift with the downloader's timezone. */
+export function formatVietnamDt(iso: string) {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(iso));
+}
+
 export function roleLabel(role: Role, translate: (key: MessageKey) => string) {
   switch (role) {
     case "admin":

@@ -1,29 +1,17 @@
 import { isLocale, t, type Locale } from "@/i18n/messages";
 import { isActor, requireApiActor } from "@/lib/actor";
 import { listInStockMolds, type InStockFilters, type InStockMold } from "@/lib/inventory";
+import { formatVietnamDt } from "@/lib/labels";
 
 function csvCell(value: string): string {
   if (/[",\r\n]/.test(value)) return `"${value.replaceAll('"', '""')}"`;
   return value;
 }
 
-/** Vietnam local time, so Excel shows the move-in date without a UTC shift. */
-function moveInDate(iso: string): string {
-  return new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Ho_Chi_Minh",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date(iso));
-}
-
 function toCsv(rows: InStockMold[], locale: Locale): string {
   const header = [t("moldNumber", locale), t("drNumber", locale), t("movedInAt", locale)];
   const lines = rows.map((row) =>
-    [row.mold_number, row.dr_number ?? "", moveInDate(row.occurred_at)].map(csvCell).join(","),
+    [row.mold_number, row.dr_number ?? "", formatVietnamDt(row.occurred_at)].map(csvCell).join(","),
   );
   return `\uFEFF${[header.join(","), ...lines].join("\r\n")}\r\n`;
 }
